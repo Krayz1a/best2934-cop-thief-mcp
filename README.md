@@ -147,7 +147,7 @@ is allowed to lie. In this implementation:
   "lure the cop into a corner" deception we want the pipeline to surface.
 * The **thief**, when unseen, sometimes sends a **deceptive** message (claiming
   to flee the opposite way). A naive opponent that parsed those compass words
-  literally (the message parser in `agent_logic.py` *can* — `_parse_compass`)
+  literally (the parser in `belief.py` *can* — `parse_compass`)
   would be misled; the disciplined cop is not.
 
 Example transcript line (from `reports/pursuit_ascii.txt`):
@@ -167,7 +167,7 @@ C . . . .
 ## 6. LLM providers (§7)
 
 The agent decision can be backed by any of three interchangeable providers,
-selected by `llm.provider` in `config.json`:
+selected by `llm.provider` in `config/setup.json`:
 
 | Provider | How | Notes |
 |---|---|---|
@@ -237,12 +237,40 @@ with the **body containing only the JSON** (§9). Delivery strategy:
 3. **File fallback** — always writes `reports/report.json` so the pipeline
    completes even with no mail credentials.
 
-Recipient is `config.report_recipient` (currently `eyalkol3@gmail.com`).
-Force a send with `uv run python run_local.py --send-email`.
+Recipient is `config.report_recipient` (currently `eyalkol3@gmail.com`; the
+assignment's grading address `rmisegal+uoh26b@gmail.com` is a one-line config
+change). Force a send with `uv run python run_local.py --send-email`.
+
+### Connecting the Gmail API (one-time setup)
+
+The recommended path uses OAuth — no password is ever stored. Do this once:
+
+1. In the [Google Cloud Console](https://console.cloud.google.com/) create a
+   project and **enable the Gmail API** (APIs & Services → Library → Gmail API).
+2. **OAuth consent screen** → User type **External**; add your Google account
+   under **Test users**. Scope needed: `gmail.send`.
+3. **Credentials → Create credentials → OAuth client ID → Desktop app**, then
+   **Download JSON** and save it as `credentials.json` in the project root
+   (it's git-ignored).
+4. Install the cloud extra: `uv sync --extra cloud`
+5. Authorize + send a test e-mail:
+
+   ```bash
+   uv run python scripts/connect_gmail.py
+   ```
+
+   A browser opens for consent (on a headless host it prints a URL to visit);
+   on success it writes `token.json` (the revocable token) and sends a
+   connectivity test. From then on, `uv run python run_local.py --send-email`
+   delivers real reports.
+
+`credentials.json` and `token.json` are in `.gitignore` and must never be
+committed (§7.4). To revoke access later, delete the token in your Google
+Account → Security → Third-party access, or just delete `token.json`.
 
 Report schema (`report_type: "internal_game"`) includes `group_name`,
 `students`, `github_repo`, `cop_mcp_url`, `thief_mcp_url`, `timezone`,
-per-`sub_games` results, and `totals`.
+per-`sub_games` results, `totals`, and `max_possible_score`.
 
 ---
 
@@ -275,7 +303,7 @@ derived from the config seed, never from `hash(role)`).
   with its own LLM/parser. This is brittle by nature — the receiver may
   misparse, and the sender may lie. We handle it by treating messages as
   *advisory* and grounding decisions in trusted observations, with the message
-  parser (`_parse_coords`, `_parse_compass`) as a best-effort channel.
+  parser (`parse_coords`, `parse_compass`) as a best-effort channel.
 * **Partial observation → belief tracking.** Each agent keeps a belief updated
   from sightings and (optionally) messages; the cop deliberately distinguishes
   the two so deception cannot drive its navigation.
@@ -295,22 +323,31 @@ derived from the config seed, never from `hash(role)`).
 ## 12. Repository layout
 
 ```
-config.json                 all tunables (no hard-coding, §10)
-run_local.py                end-to-end runner
-pyproject.toml              build, deps, ruff + coverage config
-uv.lock                     locked dependencies (committed)
-.env.example                credentials for cloud/LLM/e-mail paths
+run_local.py                CLI consumer (thin; calls the SDK)
+pyproject.toml  uv.lock      uv build/deps + ruff + coverage config (committed)
+.env-example  .gitignore
+config/         setup.json rate_limits.json logging_config.json   (versioned, no hard-coding)
+docs/           PRD.md PLAN.md TODO.md PRD_<mechanism>.md          (mandatory docs)
+scripts/        connect_gmail.py                                   (Gmail OAuth helper)
 src/
-  config.py                 config loader + validation
-  game/        board.py engine.py observation.py     rules, turns, partial obs
-  agents/      llm.py agent_logic.py                  providers + cop/thief policies
-  mcp/         server.py client.py fastmcp_server.py  MCP servers + client
-  orchestrator/client.py                              the MCP client / driver
-  reporting/   report.py gmail_sender.py              JSON report + delivery
-  gui/         visualizer.py                          GIF / PNG / ASCII render
-  rl/          q_table.py                             optional Q-learning (§8)
-tests/         test_game.py                           sanity tests
+  constants.py                immutable constants (paths, action vocab, version)
+  config.py                   config + rate-limit loaders, version check
+  sdk/         sdk.py          SDK layer — single entry point for ALL logic (§4.1)
+  shared/      gatekeeper.py version.py    API Gatekeeper + version tracking
+  game/        board.py observation.py subgame.py series.py engine.py   rules/turns/partial-obs
+  agents/      belief.py heuristic.py llm_agent.py llm.py agent_logic.py  policies + provider
+  mcp/         server.py client.py fastmcp_server.py    MCP servers + client
+  orchestrator/client.py                                the MCP client / driver
+  reporting/   report.py gmail_sender.py                JSON report + delivery
+  gui/         visualizer.py                            GIF / PNG / ASCII render
+  rl/          q_table.py                               optional Q-learning (§8)
+tests/         unit/  integration/  conftest.py         63 tests, 90% coverage
 ```
+
+Every code file is ≤150 lines; `uv run ruff check .` is clean; `uv run pytest
+--cov` reports ~90% (gate 85%). See `docs/` for the PRD/PLAN/TODO and
+per-mechanism PRDs, and the **`software-submission-guidelines`** skill for the
+grading rubric these satisfy.
 
 ## 13. Not implemented (deliberately out of scope for now)
 

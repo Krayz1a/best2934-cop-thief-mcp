@@ -2,15 +2,15 @@
 
 This is the implementation referenced by assignment §5 (FastMCP) and §6/§7
 (deploy each agent's MCP server to the cloud, e.g. Prefect Cloud, behind token
-auth). It requires ``pip install fastmcp`` (see requirements.txt); the
+auth). It requires the cloud extra (``uv sync --extra cloud``); the
 dependency-free ``server.py`` is provided for environments where packages
 cannot be installed.
 
 Each agent role runs as its own FastMCP server exposing a ``decide_turn`` tool.
 Run::
 
-    python -m src.mcp.fastmcp_server --role cop --port 8801
-    python -m src.mcp.fastmcp_server --role thief --port 8802
+    uv run python -m src.mcp.fastmcp_server --role cop --port 8801
+    uv run python -m src.mcp.fastmcp_server --role thief --port 8802
 
 Expose the two public URLs (one per role) and protect them with a bearer token
 as required by §5.2.
