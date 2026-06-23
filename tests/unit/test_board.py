@@ -4,9 +4,8 @@ from __future__ import annotations
 from src.game.board import (
     GameState,
     apply_action,
-    legal_barrier_directions,
+    can_place_barrier,
     legal_move_directions,
-    step_cell,
 )
 
 
@@ -41,22 +40,35 @@ def test_orthogonal_only_when_diagonal_disabled():
     assert not res.ok
 
 
-def test_cop_places_barrier_thief_cannot():
+def test_cop_barrier_lands_on_own_cell_and_blocks_both():
+    # §4.3: barrier on the cop's CURRENT cell, impassable to BOTH agents.
     st = GameState(rows=5, cols=5, cop=(2, 2), thief=(0, 0))
-    dirs = legal_barrier_directions(st, allow_diagonal=True)
-    assert dirs
-    res = apply_action(st, "cop", f"BARRIER_{dirs[0]}", allow_diagonal=True, barriers_remaining=5)
+    assert can_place_barrier(st)
+    res = apply_action(st, "cop", "BARRIER", allow_diagonal=True, barriers_remaining=5)
     assert res.ok
-    assert step_cell((2, 2), dirs[0]) in st.barriers
+    assert (2, 2) in st.barriers          # own cell
+    assert not st.passable((2, 2))        # blocked for both now
+    # the thief cannot enter the barriered cell...
+    st.thief = (2, 1)
+    assert not apply_action(st, "thief", "MOVE_E", allow_diagonal=True, barriers_remaining=5).ok
+    # ...but the cop standing on it may step OFF
+    assert apply_action(st, "cop", "MOVE_N", allow_diagonal=True, barriers_remaining=4).ok
+    assert st.cop == (1, 2)
 
-    res2 = apply_action(st, "thief", "BARRIER_E", allow_diagonal=True, barriers_remaining=5)
-    assert not res2.ok
 
-
-def test_barrier_rejected_when_none_remaining():
-    st = GameState(rows=5, cols=5, cop=(2, 2), thief=(0, 0))
-    res = apply_action(st, "cop", "BARRIER_N", allow_diagonal=True, barriers_remaining=0)
+def test_thief_cannot_place_barrier():
+    st = GameState(rows=5, cols=5, cop=(0, 0), thief=(2, 2))
+    res = apply_action(st, "thief", "BARRIER", allow_diagonal=True, barriers_remaining=5)
     assert not res.ok
+    assert len(st.barriers) == 0
+
+
+def test_barrier_rejected_when_none_remaining_or_already_barriered():
+    st = GameState(rows=5, cols=5, cop=(2, 2), thief=(0, 0))
+    assert not apply_action(st, "cop", "BARRIER", allow_diagonal=True, barriers_remaining=0).ok
+    st.barriers.add((2, 2))
+    assert not can_place_barrier(st)
+    assert not apply_action(st, "cop", "BARRIER", allow_diagonal=True, barriers_remaining=5).ok
 
 
 def test_unknown_action_is_stay():

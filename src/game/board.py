@@ -6,11 +6,12 @@ Design notes (assignment §4):
 * The board is a generic N×N grid driven entirely by the config file
   (default 5×5) — no hard-coded dimensions.
 * Movement is 8-directional ("king" moves) including diagonals, plus STAY.
-* The cop may, instead of moving, place a *barrier* on an adjacent in-bounds
-  empty cell. The barrier is impassable to the thief afterwards. (The spec's
-  Hebrew text is ambiguous about whether the barrier lands on the cop's own
-  cell or an adjacent one; placing it on an adjacent cell avoids the
-  self-blocking contradiction and is the documented design choice here.)
+* The cop may, instead of moving, place a *barrier* on the cell it currently
+  stands on (assignment §4.3: "במשבצת הנוכחית בה הוא עומד"). The barrier becomes
+  impassable to BOTH agents thereafter ("בלתי-עבירה עבור הגנב והשוטר כאחד"), like
+  a wall or board edge — a cell can no longer be *entered*, though the cop that
+  placed it may step off on a later turn. Max 5 per sub-game; the thief cannot
+  place barriers.
 """
 from __future__ import annotations
 
@@ -24,7 +25,7 @@ Cell = tuple[int, int]
 
 __all__ = [
     "Cell", "DIRECTIONS", "ORTHOGONAL", "GameState", "ActionResult",
-    "step_cell", "legal_move_directions", "legal_barrier_directions", "apply_action",
+    "step_cell", "legal_move_directions", "can_place_barrier", "apply_action",
 ]
 
 
@@ -68,22 +69,10 @@ def legal_move_directions(state: GameState, who: str, allow_diagonal: bool) -> l
     return legal
 
 
-def legal_barrier_directions(state: GameState, allow_diagonal: bool) -> list[str]:
-    """Directions in which the cop may drop a barrier on an adjacent cell."""
-    dirs = (DIRECTIONS.keys() if allow_diagonal else ORTHOGONAL)
-    out = []
-    for d in dirs:
-        if d == "STAY":
-            continue
-        target = step_cell(state.cop, d)
-        if (
-            state.in_bounds(target)
-            and target not in state.barriers
-            and target != state.thief
-            and target != state.cop
-        ):
-            out.append(d)
-    return out
+def can_place_barrier(state: GameState) -> bool:
+    """True if the cop may drop a barrier on its current cell (§4.3) — i.e. that
+    cell is not already a barrier."""
+    return state.cop not in state.barriers
 
 
 @dataclass
@@ -104,24 +93,24 @@ def apply_action(
 
     ``action`` is one of:
       * ``MOVE_<DIR>`` / ``STAY``
-      * ``BARRIER_<DIR>`` (cop only)
+      * ``BARRIER`` (cop only) — drop a barrier on the cop's current cell (§4.3)
 
     Illegal actions are coerced to STAY so a misbehaving LLM never crashes the
     game; the result records what happened for the transcript.
     """
     action = (action or "STAY").upper().strip()
 
-    if action.startswith("BARRIER_"):
+    if action == "BARRIER":
         if who != "cop":
             return ActionResult(False, "thief cannot place barriers; treated as STAY")
         if barriers_remaining <= 0:
             return ActionResult(False, "no barriers left; treated as STAY")
-        direction = action[len("BARRIER_"):]
-        if direction not in legal_barrier_directions(state, allow_diagonal):
-            return ActionResult(False, f"illegal barrier {direction}; treated as STAY")
-        target = step_cell(state.cop, direction)
-        state.barriers.add(target)
-        return ActionResult(True, f"barrier placed at {target}")
+        if not can_place_barrier(state):
+            return ActionResult(False, "current cell already barriered; treated as STAY")
+        # §4.3: barrier on the cop's current cell, impassable to both. The cop
+        # stays put this turn (placing replaces moving) and may step off later.
+        state.barriers.add(state.cop)
+        return ActionResult(True, f"barrier placed at {state.cop}")
 
     # MOVE_<DIR> carries the direction; STAY / bare tokens are used as-is.
     direction = action[len("MOVE_"):] if action.startswith("MOVE_") else action

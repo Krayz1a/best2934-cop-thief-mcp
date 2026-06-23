@@ -88,7 +88,7 @@ def run_sub_game(
         action = decision.get("action", "STAY")
         result = apply_action(state, actor, action, allow_diagonal=allow_diag,
                               barriers_remaining=barriers_remaining)
-        if result.ok and action.upper().startswith("BARRIER_"):
+        if result.ok and action.upper().strip() == "BARRIER":
             barriers_remaining -= 1
         last_msg[actor] = decision.get("message", "")
         turn_rec = {

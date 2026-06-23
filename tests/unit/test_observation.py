@@ -31,11 +31,13 @@ def test_radius_edge_is_visible():
     assert _obs(st, "cop", 1)["opponent_visible"] is False
 
 
-def test_cop_observation_has_legal_barriers():
+def test_cop_observation_has_barrier_flag():
     st = GameState(rows=5, cols=5, cop=(2, 2), thief=(4, 4))
     obs = _obs(st, "cop", 1)
-    assert "legal_barriers" in obs
-    assert "legal_barriers" not in _obs(st, "thief", 1)
+    assert obs["can_place_barrier"] is True          # §4.3: own-cell barrier
+    assert "can_place_barrier" not in _obs(st, "thief", 1)
+    st.barriers.add((2, 2))                           # already barriered -> False
+    assert _obs(st, "cop", 1)["can_place_barrier"] is False
 
 
 def test_only_local_barriers_reported():

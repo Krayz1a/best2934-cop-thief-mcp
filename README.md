@@ -96,7 +96,7 @@ The pursuit is a **Decentralized Partially Observable Markov Decision Process**
 |---|---|
 | **n** | Number of agents = **2** (cop, thief). |
 | **S** | State space: `(cop_cell, thief_cell, barrier_set)` over an `R×C` grid. With `k` placed barriers, `|S| ≤ (RC)² · 2^{RC}`. |
-| **Aᵢ** | Action sets. Thief: 8 king-moves + `STAY` (9). Cop: the same 9 **plus** `BARRIER_<DIR>` on each adjacent in-bounds empty cell (up to 17). |
+| **Aᵢ** | Action sets. Thief: 8 king-moves + `STAY` (9). Cop: the same 9 **plus** `BARRIER` (place a barrier on its own cell, §4.3) = 10. |
 | **P** | Transition `P(s'│s, a_cop, a_thief)`: deterministic move/barrier resolution with illegal actions coerced to `STAY` (`src/game/board.py`). |
 | **R** | Reward = the scoring table below (capture / evasion outcomes). |
 | **Ωᵢ** | Observation space: own cell (exact) + opponent cell **iff** within `vision_radius` (Chebyshev) + locally visible barriers + the opponent's last NL message. |
@@ -119,9 +119,10 @@ free-text messages — which **may be deceptive**. See §6.
 * **Full series:** `num_games` (6) sub-games; scores accumulate.
 * **Cop win:** the cop lands on the thief's exact cell (capture).
 * **Thief win:** the thief survives all 25 moves uncaught.
-* **Barriers:** instead of moving, the cop may place a barrier on an adjacent
-  cell (max 5/sub-game). The cell becomes impassable to the thief. The thief
-  cannot place barriers.
+* **Barriers (§4.3):** instead of moving, the cop may place a barrier on the
+  cell **it currently stands on**; that cell becomes impassable to **both**
+  agents thereafter (like a wall — it can no longer be *entered*, though the cop
+  may step off it on a later turn). Max 5/sub-game; the thief cannot place barriers.
 
 | Outcome | Cop | Thief |
 |---|---|---|

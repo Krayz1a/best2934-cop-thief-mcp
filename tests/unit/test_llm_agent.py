@@ -21,7 +21,7 @@ def _obs():
     return {
         "grid_size": [5, 5], "self_position": [2, 2], "max_moves": 25,
         "opponent_visible": True, "opponent_position": [2, 3],
-        "legal_moves": ["N", "E", "S", "W", "STAY"], "legal_barriers": ["N"],
+        "legal_moves": ["N", "E", "S", "W", "STAY"], "can_place_barrier": True,
     }
 
 
@@ -52,7 +52,7 @@ def test_uses_llm_decision_when_usable():
 
 def test_falls_back_when_not_usable():
     a = _agent(StubLLM(usable=False))
-    assert a(_obs(), "", [])["action"].startswith(("MOVE_", "BARRIER_"))
+    assert a(_obs(), "", [])["action"].startswith(("MOVE_", "BARRIER", "STAY"))
 
 
 def test_falls_back_on_junk_and_error():

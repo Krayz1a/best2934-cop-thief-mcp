@@ -3,7 +3,6 @@ from __future__ import annotations
 
 from typing import Any
 
-from ..constants import DIRECTIONS
 from .belief import BaseAgent, Cell, chebyshev, dir_to_compass
 
 _OPPOSITE = {
@@ -48,14 +47,14 @@ class HeuristicAgent(BaseAgent):
             nav_target = self._next_waypoint(tuple(me), rows, cols)
 
         dist = chebyshev(me, belief)
-        if (obs["opponent_visible"] and obs.get("barriers_remaining", 0) > 0
-                and dist <= 2 and obs.get("legal_barriers")):
-            br = min(obs["legal_barriers"], key=lambda d: chebyshev(
-                (me[0] + DIRECTIONS[d][0], me[1] + DIRECTIONS[d][1]), belief))
-            msg = (f"I'm at {list(me)} and I see you near {list(belief)}. "
-                   "Sealing the route — you won't slip past.")
-            return {"action": f"BARRIER_{br}", "message": msg,
-                    "reasoning": f"barrier toward {belief}"}
+        # §4.3 barrier lands on the cop's OWN cell (walls it for both). Only use
+        # it from distance 2 as area denial — never from distance 1, where the
+        # cop should simply step onto the thief and capture.
+        if (obs["opponent_visible"] and obs.get("can_place_barrier")
+                and dist == 2 and self.rng.random() < 0.5):
+            msg = (f"I'm at {list(me)} with you in sight at {list(belief)}. "
+                   "Dropping a wall on this square to cut your escape lane.")
+            return {"action": "BARRIER", "message": msg, "reasoning": "area-denial barrier"}
 
         move = self._move_scoring(obs, nav_target, toward=True)
         if obs["opponent_visible"]:

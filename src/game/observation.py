@@ -9,7 +9,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from .board import GameState, legal_barrier_directions, legal_move_directions
+from .board import GameState, can_place_barrier, legal_move_directions
 
 
 def chebyshev(a, b) -> int:
@@ -50,5 +50,6 @@ def build_observation(
         "barriers_remaining": barriers_remaining,
     }
     if role == "cop":
-        obs["legal_barriers"] = legal_barrier_directions(state, allow_diagonal)
+        # §4.3: the cop places a barrier on its OWN cell (no direction needed).
+        obs["can_place_barrier"] = can_place_barrier(state) and barriers_remaining > 0
     return obs

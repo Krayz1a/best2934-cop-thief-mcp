@@ -15,14 +15,15 @@ Rules:
 - The COP tries to land on the THIEF's exact cell (capture). The THIEF tries to
   survive {max_moves} moves without being caught.
 - You move one step per turn in any of 8 directions (N,NE,E,SE,S,SW,W,NW) or STAY.
-- The COP may instead place a barrier on an adjacent cell with BARRIER_<DIR>.
+- The COP may instead place a barrier on its OWN current cell with BARRIER; that
+  cell becomes impassable to both players (the COP can step off it next turn).
 - Observation is PARTIAL: you only see the opponent within your vision radius.
   Otherwise you must infer their location from their messages, which MAY be
   deceptive. You communicate back in free natural language.
 
 Respond with ONLY a JSON object, no other text:
 {{"message": "<one short natural-language line to your opponent>",
-  "action": "<MOVE_DIR | STAY | BARRIER_DIR>",
+  "action": "<MOVE_DIR | STAY | BARRIER>",
   "reasoning": "<one short private line>"}}
 The action MUST be chosen from the legal actions provided."""
 
@@ -60,11 +61,11 @@ class LLMAgent(BaseAgent):
         return self._fallback(obs, opponent_message, history)
 
     def _legal_actions(self, obs) -> list[str]:
-        # Present the same MOVE_<DIR> / STAY / BARRIER_<DIR> vocabulary the prompt
+        # Present the same MOVE_<DIR> / STAY / BARRIER vocabulary the prompt
         # describes (legal_moves holds bare direction tokens incl. STAY).
         legal = ["STAY" if d == "STAY" else f"MOVE_{d}" for d in obs["legal_moves"]]
-        if self.role == "cop":
-            legal += [f"BARRIER_{d}" for d in obs.get("legal_barriers", [])]
+        if self.role == "cop" and obs.get("can_place_barrier"):
+            legal.append("BARRIER")
         return legal
 
     @staticmethod

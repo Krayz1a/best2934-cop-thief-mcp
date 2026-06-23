@@ -94,8 +94,13 @@ README is the scientific report; this file is the engineering plan.
   on trusted sightings; treat messages as advisory. *Rationale:* defeats the
   thief's deception (the "lure into a corner" attack). *Trade-off:* the cop
   forgoes possibly-true hints — acceptable, and the pedagogical point.
-- **ADR-4: barrier placed on an adjacent cell, not the cop's own cell.**
-  *Rationale:* the spec is ambiguous; adjacent avoids a self-block contradiction.
+- **ADR-4: barrier placed on the cop's OWN cell, impassable to both (§4.3).**
+  *Decision (revised):* follow the literal spec — the barrier lands on the cell
+  the cop stands on and blocks both agents. The apparent self-block is resolved
+  by "impassable = cannot be *entered*"; the cop may step off the cell later.
+  *Rationale:* matches §4.3 verbatim and the other group's reading, so
+  inter-group result emails stay consistent (§12). (Superseded the earlier
+  adjacent-cell/thief-only choice.)
 
 ## API / tool contracts
 

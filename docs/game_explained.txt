@@ -1,0 +1,87 @@
+================================================================================
+COP & THIEF — THE GAME, EXPLAINED
+Dual AI-Agent Pursuit over MCP (HW6)
+================================================================================
+
+THE SETUP
+---------
+A 5x5 grid (configurable). Two AI agents live on it: the COP and the THIEF,
+each starting at a random cell, far apart.
+  - Goal of the COP:   land on the exact cell the THIEF is standing on (capture).
+  - Goal of the THIEF: survive without being caught.
+
+
+HOW A TURN WORKS
+----------------
+The THIEF and COP take turns, THIEF first, then COP. On its turn an agent can:
+  - MOVE one step in any of 8 directions (N, NE, E, SE, S, SW, W, NW) or STAY.
+  - The COP ONLY has an extra option: instead of moving, drop a BARRIER on the
+    cell IT CURRENTLY STANDS ON (assignment §4.3). That cell becomes a wall that
+    BOTH players can no longer enter (the cop may step off it next turn). Max 5
+    barriers per sub-game. The THIEF can't place barriers — this is the COP's
+    one advantage.
+
+Both move at the SAME speed (one step per turn).
+
+
+THE TWIST — THEY CAN'T SEE MUCH
+-------------------------------
+This is the heart of it. Each agent only SEES the opponent if it's within a
+small vision radius (2 cells). Most of the time they're out of sight, so an
+agent DOES NOT KNOW where its opponent is.
+
+To compensate, every turn each agent sends the other a short natural-language
+message ("I'm patrolling the centre", "Catch me — I'm slipping south!"). But —
+crucially — the THIEF is ALLOWED TO LIE. So those messages are hints, not facts.
+Each agent maintains a *belief* (best guess) about where the other is, from the
+rare sightings plus the (possibly false) messages.
+
+That "you can talk but talk can lie, and you mostly can't see" is the
+PARTIAL-OBSERVATION core of the game (formally a Dec-POMDP).
+
+
+A SUB-GAME
+----------
+One pursuit = up to 25 moves. Then:
+  - If the COP ever lands on the THIEF  -> COP wins (capture).
+  - If the THIEF survives all 25 moves  -> THIEF wins (evaded).
+
+
+SCORING (per sub-game)
+----------------------
+  Outcome            Cop   Thief
+  ---------------------------------
+  Cop captures        20     5
+  Thief evades         5    10
+
+
+A FULL GAME
+-----------
+A series of 6 sub-games; scores add up. Best possible total is 90, worst is 30.
+(Typical runs land around cop 75 / thief 45 — a 3-capture / 3-evade split.)
+
+
+HOW IT ACTUALLY RUNS (the assignment's real point)
+--------------------------------------------------
+  - Each agent is a SEPARATE MCP server with its own brain (LLM or heuristic).
+    They don't share code or state.
+  - A client/orchestrator (the game engine) runs the loop: it hands each agent
+    its PARTIAL view + the opponent's last message, gets back {action, message},
+    applies it, checks for capture — and never decides a move itself.
+  - At the end, the COP auto-emails a structured JSON report of all 6 results to
+    the instructor.
+
+So the "game" is really a vehicle for the graded thing: two autonomous agents
+coordinating/competing through natural language across MCP servers, under
+uncertainty — NOT who wins.
+
+
+WHY THE COP DOESN'T ALWAYS WIN
+------------------------------
+On a 5x5 grid with FULL information, one cop *can* force a win (it's a
+"cop-win" graph). Two things break that here:
+  1. Partial observability — the cop usually doesn't know where the thief is.
+  2. The heuristic cop is greedy, not optimal — greedy distance-chasing can tail
+     an equal-speed evader forever without ever landing on its cell. Forcing a
+     capture needs cornering (herding to a wall) and/or aggressive barrier use.
+================================================================================
