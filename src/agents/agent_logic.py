@@ -23,7 +23,14 @@ __all__ = ["BaseAgent", "HeuristicAgent", "LLMAgent", "make_agent"]
 
 
 def make_agent(role: str, cfg: dict[str, Any], rng: random.Random | None = None) -> BaseAgent:
-    """Pick an LLM or heuristic agent for ``role`` based on ``cfg['llm']``."""
+    """Pick an agent for ``role`` based on config.
+
+    A cop with ``cop_policy == "optimal"`` uses the provably-optimal cornering
+    solver; otherwise the LLM or heuristic policy is chosen per ``cfg['llm']``.
+    """
+    if role == "cop" and cfg.get("cop_policy") == "optimal":
+        from .optimal_cop import OptimalCopAgent
+        return OptimalCopAgent(cfg, rng)
     llm_cfg = cfg.get("llm", {})
     if llm_cfg.get("provider", "heuristic") == "heuristic":
         return HeuristicAgent(role, cfg, rng)

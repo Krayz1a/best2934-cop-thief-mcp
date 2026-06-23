@@ -319,6 +319,28 @@ derived from the config seed, never from `hash(role)`).
   thief misstep or the cop's **barriers** to shrink the escape space. This is
   the partial-observability / pursuit-evasion reality, reflected in the results.
 
+### Can the cop always win? (optional optimal cop)
+
+Yes — under the right conditions, and the repo proves it. `src/agents/pursuit_solver.py`
+runs a minimax (retrograde) analysis of the pursuit game and shows the **5×5
+king-grid is a "cop-win" graph**: from every state the cop can force capture, in
+**≤ 7 plies** (~4 moves) — far under the 25-move budget. `OptimalCopAgent`
+(`cop_policy: "optimal"`) plays that solved strategy and wins **100%** of games.
+
+Two findings worth noting:
+- **Diagonals are necessary.** The solver shows the *orthogonal-only* grid is
+  **not** cop-win (it has induced 4-cycles) — with equal speed the thief evades
+  forever even with full information. King moves (which the spec allows) are what
+  make capture forcible.
+- **Radius 2 on a 5×5 is nearly full information** — the centre cell sees the
+  whole board (max Chebyshev distance from centre is 2), so partial observability
+  barely bites here. Use `vision_radius: 1` and/or a larger board to make the
+  game genuinely partial.
+
+Enable it in `config/setup.json`: set `"cop_policy": "optimal"` (and optionally
+`"full_observability": true`). The default keeps the heuristic policy so the
+game stays a contest.
+
 ---
 
 ## 12. Repository layout

@@ -57,5 +57,7 @@
     "epsilon": 0.1,
     "q_table_path": "reports/q_table.json"
   },
-  "seed": 14
+  "seed": 14,
+  "cop_policy": "heuristic",
+  "full_observability": false
 }

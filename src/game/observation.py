@@ -24,13 +24,19 @@ def build_observation(
     allow_diagonal: bool,
     barriers_remaining: int,
     max_moves: int,
+    full_observability: bool = False,
 ) -> dict[str, Any]:
-    """Return the (partial) observation dict handed to ``role``'s agent."""
+    """Return the (partial) observation dict handed to ``role``'s agent.
+
+    When ``full_observability`` is set the opponent is always revealed (used to
+    study the fully-observable, cop-win regime); otherwise the opponent is seen
+    only within ``vision_radius``.
+    """
     me = state.cop if role == "cop" else state.thief
     opp = state.thief if role == "cop" else state.cop
     opp_role = "thief" if role == "cop" else "cop"
 
-    opponent_visible = chebyshev(me, opp) <= vision_radius
+    opponent_visible = full_observability or chebyshev(me, opp) <= vision_radius
     obs: dict[str, Any] = {
         "role": role,
         "grid_size": [state.rows, state.cols],

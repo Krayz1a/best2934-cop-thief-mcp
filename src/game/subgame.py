@@ -66,6 +66,7 @@ def run_sub_game(
     rows, cols = cfg["grid_size"]
     max_moves, allow_diag = cfg["max_moves"], cfg.get("allow_diagonal", True)
     vision, sc = cfg.get("vision_radius", 1), cfg["scoring"]
+    full_obs = cfg.get("full_observability", False)
     cop_start, thief_start = random_start(rows, cols, rng, min_dist=max(2, vision + 1))
     state = GameState(rows=rows, cols=cols, cop=cop_start, thief=thief_start)
     barriers_remaining = cfg.get("max_barriers", 5)
@@ -80,7 +81,8 @@ def run_sub_game(
         opp = "thief" if actor == "cop" else "cop"
         obs = build_observation(state, actor, vision_radius=vision,
                                 allow_diagonal=allow_diag,
-                                barriers_remaining=barriers_remaining, max_moves=max_moves)
+                                barriers_remaining=barriers_remaining, max_moves=max_moves,
+                                full_observability=full_obs)
         try:
             decision = agent(obs, last_msg[opp], history)
         except Exception as exc:  # noqa: BLE001 - never let an agent crash the series
