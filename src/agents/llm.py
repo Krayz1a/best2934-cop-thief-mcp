@@ -7,6 +7,9 @@
   to ``claude-opus-4-8``. No sampling parameters are sent — modern Claude
   models reject ``temperature``/``top_p``.
 * ``ollama`` — a local model served by Ollama (assignment §7.2/§7.3).
+* ``agent_sdk`` — drives the installed Claude Code CLI in headless mode
+  (``claude -p``). This uses the Claude Code / Agent SDK subscription auth, so it
+  needs no API key and never touches the credential store directly.
 * ``heuristic`` — no network at all; the caller falls back to its rule-based
   policy. Lets the whole pipeline run end-to-end with zero credentials.
 
@@ -16,6 +19,8 @@ from __future__ import annotations
 
 import json
 import os
+import shutil
+import subprocess
 import urllib.error
 import urllib.request
 from typing import Any
@@ -49,7 +54,10 @@ class LLMClient:
     def usable(self) -> bool:
         """True if this client can actually reach a model."""
         if self.provider == "anthropic":
-            return bool(os.environ.get("ANTHROPIC_API_KEY"))
+            return bool(os.environ.get("ANTHROPIC_API_KEY")
+                        or os.environ.get("ANTHROPIC_AUTH_TOKEN"))
+        if self.provider == "agent_sdk":
+            return shutil.which("claude") is not None
         # ollama is always reachable; heuristic has no backend (caller falls back).
         return self.provider == "ollama"
 
@@ -58,13 +66,22 @@ class LLMClient:
             return self._anthropic(system, user)
         if self.provider == "ollama":
             return self._ollama(system, user)
+        if self.provider == "agent_sdk":
+            return self.gatekeeper.execute(self._agent_sdk, system, user)
         raise LLMError("heuristic provider has no LLM backend")
 
     # -- providers ------------------------------------------------------
     def _anthropic(self, system: str, user: str) -> str:
+        headers = {"content-type": "application/json", "anthropic-version": "2023-06-01"}
         api_key = os.environ.get("ANTHROPIC_API_KEY")
-        if not api_key:
-            raise LLMError("ANTHROPIC_API_KEY not set")
+        oauth = os.environ.get("ANTHROPIC_AUTH_TOKEN")
+        if api_key:
+            headers["x-api-key"] = api_key
+        elif oauth:  # subscription/OAuth token (e.g. `claude setup-token`)
+            headers["authorization"] = f"Bearer {oauth}"
+            headers["anthropic-beta"] = "oauth-2025-04-20"
+        else:
+            raise LLMError("set ANTHROPIC_API_KEY or ANTHROPIC_AUTH_TOKEN")
         base = self.cfg.get("anthropic_base_url", "https://api.anthropic.com")
         body = json.dumps({
             "model": self.model,
@@ -72,16 +89,8 @@ class LLMClient:
             "system": system,
             "messages": [{"role": "user", "content": user}],
         }).encode("utf-8")
-        req = urllib.request.Request(
-            f"{base}/v1/messages",
-            data=body,
-            headers={
-                "content-type": "application/json",
-                "x-api-key": api_key,
-                "anthropic-version": "2023-06-01",
-            },
-            method="POST",
-        )
+        req = urllib.request.Request(f"{base}/v1/messages", data=body,
+                                     headers=headers, method="POST")
         data = self._post(req)
         # content is a list of blocks; concatenate the text blocks.
         parts = [b.get("text", "") for b in data.get("content", []) if b.get("type") == "text"]
@@ -103,6 +112,20 @@ class LLMClient:
         req = urllib.request.Request(f"{base}/api/generate", data=body, headers=headers, method="POST")
         data = self._post(req)
         return (data.get("response") or "").strip()
+
+    def _agent_sdk(self, system: str, user: str) -> str:
+        """Headless Claude Code CLI (`claude -p`) — uses subscription auth."""
+        cmd = ["claude", "-p", user, "--append-system-prompt", system,
+               "--output-format", "text"]
+        if self.cfg.get("agent_sdk_model"):
+            cmd += ["--model", self.cfg["agent_sdk_model"]]
+        try:
+            proc = subprocess.run(cmd, capture_output=True, text=True, timeout=self.timeout)
+        except subprocess.TimeoutExpired as exc:
+            raise LLMError(f"claude CLI timeout after {self.timeout}s") from exc
+        if proc.returncode != 0:
+            raise LLMError(f"claude CLI error: {proc.stderr.strip()[:200]}")
+        return proc.stdout.strip()
 
     def _post(self, req: urllib.request.Request) -> dict[str, Any]:
         # Route through the gatekeeper: rate limiting, queueing, retries, logging.

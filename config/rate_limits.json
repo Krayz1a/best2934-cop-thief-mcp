@@ -24,6 +24,14 @@
       "retry_after_seconds": 5,
       "max_retries": 2,
       "queue_max_depth": 200
+    },
+    "agent_sdk": {
+      "requests_per_minute": 60,
+      "requests_per_hour": 1000,
+      "concurrent_max": 2,
+      "retry_after_seconds": 0,
+      "max_retries": 0,
+      "queue_max_depth": 50
     }
   }
 }

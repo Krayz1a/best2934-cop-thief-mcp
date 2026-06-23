@@ -173,8 +173,15 @@ selected by `llm.provider` in `config/setup.json`:
 | Provider | How | Notes |
 |---|---|---|
 | `heuristic` | rule-based policy, no network | **default**; lets the whole pipeline run with zero credentials |
-| `anthropic` | Claude Messages API (`claude-opus-4-8`) | recommended cloud path (§7.1). Called over raw HTTPS via `urllib` (the documented fallback when the SDK can't be installed); set `ANTHROPIC_API_KEY`. No sampling params are sent — modern Claude models reject them. |
+| `agent_sdk` | **Claude via the Agent SDK / Claude Code CLI** (`claude -p`) | uses your **Claude subscription** auth — no API key, no credential handling on our side. Requires the `claude` CLI on PATH (`claude` logged in). Optional `agent_sdk_model` in config. |
+| `anthropic` | Claude Messages API | cloud path (§7.1) via raw HTTPS (`urllib`). Set `ANTHROPIC_API_KEY` (billed) **or** `ANTHROPIC_AUTH_TOKEN` (OAuth, e.g. `claude setup-token`). No sampling params sent. |
 | `ollama` | local model via Ollama | §7.2/§7.3; optional bearer token (`OLLAMA_AUTH_TOKEN`) for a tunnel-protected endpoint |
+
+To run the agents on your Claude subscription: set `"provider": "agent_sdk"` under
+`llm` in `config/setup.json` (the `claude` CLI must be installed and logged in),
+then `uv run python run_local.py --live`. Each agent's MCP server invokes
+`claude -p` for its decisions — verified end-to-end (the agents deceive and
+detect deception in natural language).
 
 Each `LLMAgent` falls back to the heuristic automatically if the model is
 unreachable or returns unparseable output, so a series never stalls.

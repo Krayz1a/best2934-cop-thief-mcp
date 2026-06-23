@@ -15,8 +15,11 @@ no manual intervention).
 """
 from __future__ import annotations
 
+import json
+import os
 import subprocess
 import sys
+import tempfile
 import time
 from typing import Any
 
@@ -61,12 +64,20 @@ def run_over_mcp(
     thief_url = mcp.get("thief_url", f"http://{mcp['host']}:{mcp['thief_port']}")
 
     procs: list[subprocess.Popen] = []
+    cfg_path: str | None = None
     try:
         if launch_servers:
+            # Hand the EXACT runtime config to each spawned server (so the LLM
+            # provider, ports and token match) — otherwise servers would load
+            # the default config and silently run a different policy.
+            fd, cfg_path = tempfile.mkstemp(prefix="hw6cfg_", suffix=".json")
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                json.dump(cfg, fh)
             for role, port in (("cop", mcp["cop_port"]), ("thief", mcp["thief_port"])):
                 p = subprocess.Popen(
                     [sys.executable, "-m", "src.mcp.server",
-                     "--role", role, "--host", mcp["host"], "--port", str(port)],
+                     "--role", role, "--host", mcp["host"], "--port", str(port),
+                     "--config", cfg_path],
                     stdout=subprocess.DEVNULL,
                 )
                 procs.append(p)
@@ -90,3 +101,5 @@ def run_over_mcp(
                 p.wait(timeout=5)
             except subprocess.TimeoutExpired:
                 p.kill()
+        if cfg_path and os.path.exists(cfg_path):
+            os.unlink(cfg_path)
