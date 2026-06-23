@@ -60,7 +60,9 @@ class LLMAgent(BaseAgent):
         return self._fallback(obs, opponent_message, history)
 
     def _legal_actions(self, obs) -> list[str]:
-        legal = list(obs["legal_moves"])
+        # Present the same MOVE_<DIR> / STAY / BARRIER_<DIR> vocabulary the prompt
+        # describes (legal_moves holds bare direction tokens incl. STAY).
+        legal = ["STAY" if d == "STAY" else f"MOVE_{d}" for d in obs["legal_moves"]]
         if self.role == "cop":
             legal += [f"BARRIER_{d}" for d in obs.get("legal_barriers", [])]
         return legal
