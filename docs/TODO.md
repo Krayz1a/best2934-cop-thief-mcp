@@ -34,12 +34,24 @@ Status: `[x]` done · `[~]` in progress · `[ ]` not started. Version 1.00.
 - [x] Ruff 0 violations
 - [x] Git repository with meaningful history
 
-## Phase 6 — Operator / cloud (manual steps, documented)
-- [ ] Gmail OAuth: create Google Cloud project, download `credentials.json`,
-      first-run consent → `token.json` — DoD: a real report e-mail is sent
-- [ ] Deploy both FastMCP servers to a public HTTPS host (e.g. Prefect Cloud),
-      set URLs in config — DoD: orchestrator runs against the cloud URLs
-- [ ] (optional) Q-learning training run + learning-curve plots
+## Phase 6 — Rubric "excellence" items
+- [x] Prompt-engineering log (`docs/PROMPTS.md`)
+- [x] Q-learning training run + learning-curve plots (`scripts/train_qlearning.py`,
+      `assets/qlearning_curve.png`) — capture rate → ~100%
+- [x] Sensitivity analysis + graphs (`scripts/sensitivity.py`, `assets/sensitivity.png`)
+- [x] Results analysis notebook (`notebooks/analysis.ipynb`)
+- [x] Cost & token accounting (`src/shared/cost.py`, `scripts/cost_report.py`)
+- [x] ISO/IEC 25010 quality mapping (`docs/QUALITY.md`)
+- [x] Cloud-deployment scaffolding: `Dockerfile`, `docker-compose.yml`, `docs/DEPLOYMENT.md`
+
+## Phase 7 — Needs your input / accounts (cannot be done in-repo)
+- [x] Gmail OAuth working — real e-mail sent (to the test address)
+- [ ] Fill real metadata in `config/setup.json`: `group_name`, `students`,
+      `github_repo` (currently placeholders)
+- [ ] Push to a GitHub remote (`gh` is installed; needs your GitHub login)
+- [ ] Actually deploy the two FastMCP servers to a public host + set the URLs
+      (image/compose/guide ready; needs your hosting account)
+- [ ] Send the report to the instructor's address (intentionally left to you)
 
 ## Out of scope (deliberately)
 - [ ] Inter-group bonus game (§12) and the `bonus_game` report schema

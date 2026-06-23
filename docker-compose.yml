@@ -1,0 +1,20 @@
+# Two independent MCP agent servers (cop + thief), each in its own container —
+# the cloud analogue of the local two-process architecture (§5, §6).
+# Usage:  MCP_AUTH_TOKEN=<secret> docker compose up --build
+services:
+  cop:
+    build: .
+    environment:
+      ROLE: cop
+      PORT: "8801"
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-change-me-in-deploy}
+    ports:
+      - "8801:8801"
+  thief:
+    build: .
+    environment:
+      ROLE: thief
+      PORT: "8802"
+      MCP_AUTH_TOKEN: ${MCP_AUTH_TOKEN:-change-me-in-deploy}
+    ports:
+      - "8802:8802"

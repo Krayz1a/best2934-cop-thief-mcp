@@ -225,9 +225,16 @@ Q(s,a) ← Q(s,a) + α · [ r + γ · maxₐ' Q(s',a') − Q(s,a) ]
 ```
 
 It is **not** wired into the default series (the heuristic/LLM policy drives the
-game). Enable `rl.enabled` and train separately if you want a learned policy and
-learning curves for the report. State = flattened cell index, actions = the 8
-king-moves.
+game). Train it with:
+
+```bash
+uv run python -m scripts.train_qlearning   # -> assets/qlearning_curve.png
+```
+
+The cop learns over the joint `(cop, thief)` state; the **capture rate climbs to
+~100%** and steps-to-capture fall — see `assets/qlearning_curve.png`.
+
+![Q-learning learning curve](assets/qlearning_curve.png)
 
 ---
 
@@ -350,32 +357,72 @@ game stays a contest.
 
 ---
 
+## 11.5 Research & analysis (§9)
+
+Reproduce the studies:
+
+```bash
+uv run python -m scripts.train_qlearning   # learning curves
+uv run python -m scripts.sensitivity       # parameter sweeps
+```
+
+**Sensitivity (one-at-a-time):**
+- *Vision radius (5×5):* `1 → 94%`, `2/3/4 → 100%` cop win rate — radius 2 already
+  makes the centre omniscient on a 5×5.
+- *Board size (vision 2):* `5×5 → 100%`, `7×7 → 65%`, `9×9 → 56%` — a larger board
+  restores genuine partial observability and the thief evades far more often.
+
+![Sensitivity analysis](assets/sensitivity.png)
+
+Full write-up: `notebooks/analysis.ipynb`.
+
+## 11.6 Cost & token accounting (§11)
+
+`src/shared/cost.py` tracks input/output tokens per model and computes a cost
+breakdown. Generate the report:
+
+```bash
+uv run python -m scripts.cost_report       # -> assets/cost_report.md
+```
+
+Indicative cost of one LLM-played 6-game series (~100 calls): **Opus ≈ $0.58**,
+Sonnet ≈ $0.35, Haiku ≈ $0.12. The `heuristic` and `agent_sdk` (subscription)
+providers incur no metered API cost.
+
+See also `docs/QUALITY.md` (ISO/IEC 25010), `docs/PROMPTS.md` (prompt-engineering
+log), and `docs/DEPLOYMENT.md` (cloud deployment).
+
+---
+
 ## 12. Repository layout
 
 ```
 run_local.py                CLI consumer (thin; calls the SDK)
 pyproject.toml  uv.lock      uv build/deps + ruff + coverage config (committed)
-.env-example  .gitignore
+.env-example  .gitignore  Dockerfile  docker-compose.yml
 config/         setup.json rate_limits.json logging_config.json   (versioned, no hard-coding)
 docs/           PRD.md PLAN.md TODO.md PRD_<mechanism>.md          (mandatory docs)
-scripts/        connect_gmail.py                                   (Gmail OAuth helper)
+                PROMPTS.md QUALITY.md DEPLOYMENT.md game_explained.txt
+scripts/        connect_gmail.py train_qlearning.py sensitivity.py cost_report.py
+notebooks/      analysis.ipynb                       results analysis (§9)
+assets/         qlearning_curve.png sensitivity.png cost_report.md   graphs/artifacts
 src/
   constants.py                immutable constants (paths, action vocab, version)
   config.py                   config + rate-limit loaders, version check
   sdk/         sdk.py          SDK layer — single entry point for ALL logic (§4.1)
-  shared/      gatekeeper.py version.py    API Gatekeeper + version tracking
+  shared/      gatekeeper.py version.py cost.py   API Gatekeeper + version + cost (§11)
   game/        board.py observation.py subgame.py series.py engine.py   rules/turns/partial-obs
-  agents/      belief.py heuristic.py llm_agent.py llm.py agent_logic.py  policies + provider
+  agents/      belief.py heuristic.py llm_agent.py llm.py optimal_cop.py pursuit_solver.py agent_logic.py
   mcp/         server.py client.py fastmcp_server.py    MCP servers + client
   orchestrator/client.py                                the MCP client / driver
   reporting/   report.py gmail_sender.py                JSON report + delivery
   gui/         visualizer.py                            GIF / PNG / ASCII render
-  rl/          q_table.py                               optional Q-learning (§8)
-tests/         unit/  integration/  conftest.py         63 tests, 90% coverage
+  rl/          q_table.py                               tabular Q-learning (§8)
+tests/         unit/  integration/  conftest.py         74 tests, 91% coverage
 ```
 
 Every code file is ≤150 lines; `uv run ruff check .` is clean; `uv run pytest
---cov` reports ~90% (gate 85%). See `docs/` for the PRD/PLAN/TODO and
+--cov` reports ~91% (gate 85%). See `docs/` for the PRD/PLAN/TODO and
 per-mechanism PRDs, and the **`software-submission-guidelines`** skill for the
 grading rubric these satisfy.
 
