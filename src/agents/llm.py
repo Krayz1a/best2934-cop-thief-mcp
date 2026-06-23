@@ -26,12 +26,23 @@ class LLMError(RuntimeError):
 
 
 class LLMClient:
-    def __init__(self, cfg: dict[str, Any]):
+    def __init__(self, cfg: dict[str, Any], gatekeeper=None):
         self.cfg = cfg
         self.provider = cfg.get("provider", "heuristic")
         self.model = cfg.get("model", "claude-opus-4-8")
         self.max_tokens = cfg.get("max_tokens", 1024)
         self.timeout = cfg.get("request_timeout", 60)
+        self.gatekeeper = gatekeeper or self._build_gatekeeper()
+
+    def _build_gatekeeper(self):
+        """All external API calls route through a central gatekeeper (§5)."""
+        from ..config import load_rate_limits
+        from ..shared.gatekeeper import ApiGatekeeper
+        try:
+            limits = load_rate_limits()
+        except (OSError, ValueError):
+            limits = {"services": {}}
+        return ApiGatekeeper.from_config(limits, service=self.provider)
 
     # -- public ---------------------------------------------------------
     @property
@@ -94,6 +105,10 @@ class LLMClient:
         return (data.get("response") or "").strip()
 
     def _post(self, req: urllib.request.Request) -> dict[str, Any]:
+        # Route through the gatekeeper: rate limiting, queueing, retries, logging.
+        return self.gatekeeper.execute(self._raw_post, req)
+
+    def _raw_post(self, req: urllib.request.Request) -> dict[str, Any]:
         try:
             with urllib.request.urlopen(req, timeout=self.timeout) as resp:
                 return json.loads(resp.read().decode("utf-8"))

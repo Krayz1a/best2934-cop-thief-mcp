@@ -16,23 +16,16 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+# Movement vocabulary is defined once in constants.py (DRY, §4.2) and re-exported
+# here for the game modules that import it from the board.
+from ..constants import DIRECTIONS, ORTHOGONAL
+
 Cell = tuple[int, int]
 
-# 8 king-move directions plus STAY. Values are (drow, dcol).
-DIRECTIONS: dict[str, Cell] = {
-    "N": (-1, 0),
-    "NE": (-1, 1),
-    "E": (0, 1),
-    "SE": (1, 1),
-    "S": (1, 0),
-    "SW": (1, -1),
-    "W": (0, -1),
-    "NW": (-1, -1),
-    "STAY": (0, 0),
-}
-
-# Subset usable when diagonals are disabled.
-ORTHOGONAL = {"N", "E", "S", "W", "STAY"}
+__all__ = [
+    "Cell", "DIRECTIONS", "ORTHOGONAL", "GameState", "ActionResult",
+    "step_cell", "legal_move_directions", "legal_barrier_directions", "apply_action",
+]
 
 
 @dataclass

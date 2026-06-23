@@ -15,7 +15,7 @@ from __future__ import annotations
 import json
 import os
 
-ACTIONS = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"]  # 8 king moves
+from ..constants import MOVE_ACTIONS as ACTIONS  # 8 king moves (single source)
 
 
 class QTable:

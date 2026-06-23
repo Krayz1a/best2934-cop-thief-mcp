@@ -1,20 +1,21 @@
 #!/usr/bin/env python3
-"""End-to-end local runner for the Cop & Thief MCP pursuit game.
+"""End-to-end local runner (CLI consumer of the SDK).
 
-Default flow (assignment §6 step 1 — local Localhost run):
-  1. Launch two independent MCP servers (cop + thief) on separate ports.
-  2. The orchestrator (MCP client) drives a full series of sub-games, relaying
-     partial observations and natural-language messages between the agents.
-  3. Save the structured JSON report and full transcripts.
-  4. Render the pursuit (GIF if matplotlib is available, else ASCII).
-  5. Optionally e-mail the JSON report to the instructor (§9).
+This is a thin presentation layer: it parses flags, builds the visualiser, and
+calls :class:`~src.sdk.sdk.GameSDK` for all business logic (§4.1 — consumers hold
+no domain logic). Default flow (§6 step 1, Localhost):
+
+  1. SDK launches two independent MCP servers and drives a full series.
+  2. Save the JSON report + transcripts.
+  3. Render the pursuit (GIF if matplotlib is present, else ASCII).
+  4. Optionally e-mail the JSON report to the instructor (§9).
 
 Usage::
 
-    python run_local.py                 # MCP servers + orchestrator (default)
-    python run_local.py --mode inprocess
-    python run_local.py --live          # stream the board each turn
-    python run_local.py --send-email    # force-send the JSON report
+    uv run python run_local.py                 # MCP servers + orchestrator
+    uv run python run_local.py --mode inprocess
+    uv run python run_local.py --live          # stream the board each turn
+    uv run python run_local.py --send-email    # force-send the JSON report
 """
 from __future__ import annotations
 
@@ -24,66 +25,53 @@ import sys
 
 from src.config import load_config
 from src.gui.visualizer import Recorder
-from src.orchestrator.client import run_inprocess, run_over_mcp
-from src.reporting.gmail_sender import send_report
-from src.reporting.report import build_report, save_report, save_transcripts
+from src.sdk.sdk import GameSDK
+
+
+def _parse_args(argv):
+    ap = argparse.ArgumentParser(description=__doc__)
+    ap.add_argument("--config", default=None)
+    ap.add_argument("--mode", choices=["http", "inprocess"], default="http")
+    ap.add_argument("--live", action="store_true", help="print the board each turn")
+    ap.add_argument("--send-email", action="store_true", help="force-send the report")
+    ap.add_argument("--no-email", action="store_true", help="never send e-mail")
+    return ap.parse_args(argv)
 
 
 def main(argv=None):
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--config", default=None)
-    ap.add_argument("--mode", choices=["http", "inprocess"], default="http",
-                    help="http = two MCP servers + orchestrator (default); "
-                         "inprocess = agents in this process")
-    ap.add_argument("--live", action="store_true", help="print the board each turn")
-    ap.add_argument("--send-email", action="store_true",
-                    help="force-send the JSON report regardless of config")
-    ap.add_argument("--no-email", action="store_true", help="never send e-mail")
-    args = ap.parse_args(argv)
-
+    args = _parse_args(argv)
     cfg = load_config(args.config)
     if args.send_email:
         cfg.setdefault("reporting", {})["send_email"] = True
     if args.no_email:
         cfg.setdefault("reporting", {})["send_email"] = False
 
+    sdk = GameSDK(cfg)
     recorder = Recorder(cfg, live=args.live)
+    print(f"=== Cop & Thief MARL (SDK v{sdk.version}) — "
+          f"provider={cfg['llm']['provider']} mode={args.mode} ===")
+    series = sdk.run_series(mode=args.mode, on_turn=recorder.on_turn)
 
-    print(f"=== Cop & Thief MARL — provider={cfg['llm']['provider']} mode={args.mode} ===")
-    if args.mode == "inprocess":
-        series = run_inprocess(cfg, on_turn=recorder.on_turn)
-    else:
-        series = run_over_mcp(cfg, on_turn=recorder.on_turn)
-
-    # --- results -------------------------------------------------------
     print("\n--- Sub-game results ---")
     for g in series.sub_games:
         print(f"  game {g.index}: {g.winner:5s} by {g.reason:7s} "
               f"in {g.moves_used:2d} moves  (cop {g.cop_score} / thief {g.thief_score})")
     print(f"--- Totals: cop {series.totals['cop']} | thief {series.totals['thief']} ---")
 
-    # --- artifacts -----------------------------------------------------
-    report = build_report(cfg, series)
-    rpath = save_report(report, "reports/report.json")
-    tpath = save_transcripts(series, "reports/transcripts.json")
-    apath = recorder.save_ascii("reports/pursuit_ascii.txt")
-    print(f"\nReport      -> {rpath}")
-    print(f"Transcripts -> {tpath}")
-    print(f"ASCII frames-> {apath}")
+    report = sdk.build_report(series)
+    print(f"\nReport      -> {sdk.save_report(report)}")
+    print(f"Transcripts -> {sdk.save_transcripts(series)}")
+    print(f"ASCII frames-> {recorder.save_ascii('reports/pursuit_ascii.txt')}")
     gif = recorder.save_gif("reports/pursuit.gif")
     png = recorder.save_png("reports/pursuit_final.png")
-    if gif:
-        print(f"GIF         -> {gif}")
+    print(f"GIF         -> {gif}" if gif else
+          "(matplotlib not installed — `uv sync --extra viz` for GIF/PNG)")
     if png:
         print(f"PNG         -> {png}")
-    if not gif:
-        print("(matplotlib not installed — install requirements.txt for GIF/PNG output)")
 
-    # --- email ---------------------------------------------------------
-    method, detail = send_report(report, cfg)
+    method, detail = sdk.deliver_report(report)
     print(f"\nReport delivery: {method} — {detail}")
     print(f"Recipient: {cfg.get('report_recipient')}")
-
     print("\nReport JSON:\n" + json.dumps(report, indent=2))
     return 0
 

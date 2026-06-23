@@ -1,0 +1,8 @@
+{
+  "version": "1.00",
+  "level": "INFO",
+  "format": "%(asctime)s [%(levelname)s] %(name)s: %(message)s",
+  "datefmt": "%Y-%m-%d %H:%M:%S",
+  "log_to_file": false,
+  "log_file": "reports/run.log"
+}

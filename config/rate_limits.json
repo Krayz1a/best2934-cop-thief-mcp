@@ -1,0 +1,29 @@
+{
+  "version": "1.00",
+  "services": {
+    "default": {
+      "requests_per_minute": 30,
+      "requests_per_hour": 500,
+      "concurrent_max": 5,
+      "retry_after_seconds": 30,
+      "max_retries": 3,
+      "queue_max_depth": 100
+    },
+    "anthropic": {
+      "requests_per_minute": 50,
+      "requests_per_hour": 1000,
+      "concurrent_max": 5,
+      "retry_after_seconds": 30,
+      "max_retries": 3,
+      "queue_max_depth": 100
+    },
+    "ollama": {
+      "requests_per_minute": 120,
+      "requests_per_hour": 5000,
+      "concurrent_max": 4,
+      "retry_after_seconds": 5,
+      "max_retries": 2,
+      "queue_max_depth": 200
+    }
+  }
+}
