@@ -9,7 +9,7 @@ Prerequisites (do these once in the Google Cloud Console — see README §9):
      as ``credentials.json`` into the project root.
   4. Install the cloud extra:  ``uv sync --extra cloud``
 
-Then run this script:  ``uv run python scripts/connect_gmail.py``
+Then run this script:  ``uv run python -m scripts.connect_gmail``
 It opens a browser for consent, writes ``token.json`` (the revocable OAuth
 token), and sends a small connectivity-test e-mail to the configured recipient.
 After this, ``uv run python run_local.py --send-email`` will deliver real reports.

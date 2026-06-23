@@ -256,7 +256,7 @@ The recommended path uses OAuth — no password is ever stored. Do this once:
 5. Authorize + send a test e-mail:
 
    ```bash
-   uv run python scripts/connect_gmail.py
+   uv run python -m scripts.connect_gmail
    ```
 
    A browser opens for consent (on a headless host it prints a URL to visit);
