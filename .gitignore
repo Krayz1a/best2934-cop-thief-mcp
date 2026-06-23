@@ -3,6 +3,7 @@
 *.key
 *.pem
 credentials.json
+client_secret*.json
 token.json
 
 # --- python ---
