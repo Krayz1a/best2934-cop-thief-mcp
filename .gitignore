@@ -1,0 +1,30 @@
+# --- secrets (never commit; see .env-example) ---
+.env
+*.key
+*.pem
+credentials.json
+token.json
+
+# --- python ---
+__pycache__/
+*.py[cod]
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# --- run artifacts ---
+reports/*.json
+reports/*.gif
+reports/*.png
+reports/*.txt
+
+# --- os / editor ---
+.DS_Store
+*.swp
+*Zone.Identifier
+
+# uv environment
+.venv/
+.claude/

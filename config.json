@@ -1,0 +1,61 @@
+{
+  "group_name": "Team-Alpha",
+  "students": [],
+  "report_recipient": "eyalkol3@gmail.com",
+  "timezone": "Asia/Jerusalem",
+  "github_repo": "https://github.com/team-alpha/marl-cop-thief",
+  "grid_size": [
+    5,
+    5
+  ],
+  "max_moves": 25,
+  "num_games": 6,
+  "max_barriers": 5,
+  "vision_radius": 2,
+  "allow_diagonal": true,
+  "barrier_placement": "adjacent",
+  "scoring": {
+    "cop_win": 20,
+    "thief_win": 10,
+    "cop_loss": 5,
+    "thief_loss": 5
+  },
+  "llm": {
+    "provider": "heuristic",
+    "model": "claude-opus-4-8",
+    "anthropic_base_url": "https://api.anthropic.com",
+    "ollama_base_url": "http://127.0.0.1:11434",
+    "max_tokens": 1024,
+    "temperature_note": "sampling params are not sent; modern Claude models reject them",
+    "request_timeout": 60
+  },
+  "mcp": {
+    "transport": "http",
+    "host": "127.0.0.1",
+    "cop_port": 8801,
+    "thief_port": 8802,
+    "cop_url": "http://127.0.0.1:8801",
+    "thief_url": "http://127.0.0.1:8802",
+    "auth_token": "local-dev-token-change-me"
+  },
+  "reporting": {
+    "send_email": false,
+    "method": "auto",
+    "smtp": {
+      "host": "smtp.gmail.com",
+      "port": 587,
+      "username_env": "SMTP_USERNAME",
+      "password_env": "SMTP_PASSWORD"
+    },
+    "gmail_credentials": "credentials.json",
+    "gmail_token": "token.json"
+  },
+  "rl": {
+    "enabled": false,
+    "learning_rate": 0.1,
+    "discount_factor": 0.9,
+    "epsilon": 0.1,
+    "q_table_path": "reports/q_table.json"
+  },
+  "seed": 14
+}

@@ -1,0 +1,104 @@
+"""LLM client abstraction with three interchangeable providers.
+
+* ``anthropic`` — Claude via the Messages REST API (assignment §7.1, the
+  recommended cloud path). Called over raw HTTPS with ``urllib`` because the
+  official ``anthropic`` SDK cannot be installed in every grading environment;
+  raw HTTP is the documented fallback when no SDK is available. Model defaults
+  to ``claude-opus-4-8``. No sampling parameters are sent — modern Claude
+  models reject ``temperature``/``top_p``.
+* ``ollama`` — a local model served by Ollama (assignment §7.2/§7.3).
+* ``heuristic`` — no network at all; the caller falls back to its rule-based
+  policy. Lets the whole pipeline run end-to-end with zero credentials.
+
+All providers share ``complete(system, user) -> str``.
+"""
+from __future__ import annotations
+
+import json
+import os
+import urllib.error
+import urllib.request
+from typing import Any
+
+
+class LLMError(RuntimeError):
+    pass
+
+
+class LLMClient:
+    def __init__(self, cfg: dict[str, Any]):
+        self.cfg = cfg
+        self.provider = cfg.get("provider", "heuristic")
+        self.model = cfg.get("model", "claude-opus-4-8")
+        self.max_tokens = cfg.get("max_tokens", 1024)
+        self.timeout = cfg.get("request_timeout", 60)
+
+    # -- public ---------------------------------------------------------
+    @property
+    def usable(self) -> bool:
+        """True if this client can actually reach a model."""
+        if self.provider == "anthropic":
+            return bool(os.environ.get("ANTHROPIC_API_KEY"))
+        # ollama is always reachable; heuristic has no backend (caller falls back).
+        return self.provider == "ollama"
+
+    def complete(self, system: str, user: str) -> str:
+        if self.provider == "anthropic":
+            return self._anthropic(system, user)
+        if self.provider == "ollama":
+            return self._ollama(system, user)
+        raise LLMError("heuristic provider has no LLM backend")
+
+    # -- providers ------------------------------------------------------
+    def _anthropic(self, system: str, user: str) -> str:
+        api_key = os.environ.get("ANTHROPIC_API_KEY")
+        if not api_key:
+            raise LLMError("ANTHROPIC_API_KEY not set")
+        base = self.cfg.get("anthropic_base_url", "https://api.anthropic.com")
+        body = json.dumps({
+            "model": self.model,
+            "max_tokens": self.max_tokens,
+            "system": system,
+            "messages": [{"role": "user", "content": user}],
+        }).encode("utf-8")
+        req = urllib.request.Request(
+            f"{base}/v1/messages",
+            data=body,
+            headers={
+                "content-type": "application/json",
+                "x-api-key": api_key,
+                "anthropic-version": "2023-06-01",
+            },
+            method="POST",
+        )
+        data = self._post(req)
+        # content is a list of blocks; concatenate the text blocks.
+        parts = [b.get("text", "") for b in data.get("content", []) if b.get("type") == "text"]
+        return "".join(parts).strip()
+
+    def _ollama(self, system: str, user: str) -> str:
+        base = self.cfg.get("ollama_base_url", "http://127.0.0.1:11434")
+        body = json.dumps({
+            "model": self.model,
+            "system": system,
+            "prompt": user,
+            "stream": False,
+        }).encode("utf-8")
+        headers = {"content-type": "application/json"}
+        # Optional bearer for tunnel-protected Ollama (ngrok/Nginx, §7.2).
+        token = os.environ.get("OLLAMA_AUTH_TOKEN")
+        if token:
+            headers["Authorization"] = f"Bearer {token}"
+        req = urllib.request.Request(f"{base}/api/generate", data=body, headers=headers, method="POST")
+        data = self._post(req)
+        return (data.get("response") or "").strip()
+
+    def _post(self, req: urllib.request.Request) -> dict[str, Any]:
+        try:
+            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+                return json.loads(resp.read().decode("utf-8"))
+        except urllib.error.HTTPError as exc:  # surface API errors clearly
+            detail = exc.read().decode("utf-8", "replace")
+            raise LLMError(f"HTTP {exc.code}: {detail}") from exc
+        except urllib.error.URLError as exc:
+            raise LLMError(f"connection error: {exc}") from exc

@@ -1,0 +1,58 @@
+"""Build the structured JSON game report (assignment §9.1).
+
+The report body is pure JSON — no prose — so the grading system can ingest it
+automatically (§9). This module produces the *internal game* report; the
+inter-group bonus report (§9.2) is intentionally out of scope for now.
+"""
+from __future__ import annotations
+
+import json
+import os
+from typing import Any
+
+from ..game.engine import SeriesResult
+
+
+def build_report(cfg: dict[str, Any], series: SeriesResult) -> dict[str, Any]:
+    mcp = cfg.get("mcp", {})
+    sc = cfg["scoring"]
+    n = cfg["num_games"]
+    # Best achievable single-group total: win all games as both roles (§4.4).
+    max_possible = n * (sc["cop_win"] + sc["thief_win"]) // 2
+    report = {
+        "report_type": "internal_game",
+        "group_name": cfg.get("group_name", ""),
+        "students": cfg.get("students", []),
+        "github_repo": cfg.get("github_repo", ""),
+        "cop_mcp_url": mcp.get("cop_url", ""),
+        "thief_mcp_url": mcp.get("thief_url", ""),
+        "timezone": cfg.get("timezone", "Asia/Jerusalem"),
+        "num_games": n,
+        "grid_size": cfg["grid_size"],
+        "max_moves": cfg["max_moves"],
+        "llm_provider": cfg.get("llm", {}).get("provider", "heuristic"),
+        "sub_games": [g.to_dict() for g in series.sub_games],
+        "totals": series.totals,
+        "max_possible_score": max_possible,
+        "technical_losses": sum(1 for g in series.sub_games if g.technical_loss),
+    }
+    return report
+
+
+def save_report(report: dict[str, Any], path: str) -> str:
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(report, fh, indent=2)
+    return path
+
+
+def save_transcripts(series: SeriesResult, path: str) -> str:
+    os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
+    payload = {
+        "sub_games": [
+            {**g.to_dict(), "transcript": g.transcript} for g in series.sub_games
+        ]
+    }
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(payload, fh, indent=2)
+    return path
