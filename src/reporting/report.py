@@ -17,8 +17,10 @@ def build_report(cfg: dict[str, Any], series: SeriesResult) -> dict[str, Any]:
     mcp = cfg.get("mcp", {})
     sc = cfg["scoring"]
     n = cfg["num_games"]
-    # Best achievable single-group total: win all games as both roles (§4.4).
-    max_possible = n * (sc["cop_win"] + sc["thief_win"]) // 2
+    # §4.4: the series is scored 3 games as cop + 3 as thief, so the best
+    # achievable group total is cop_games*cop_win + thief_games*thief_win (=90).
+    cop_games = n // 2
+    max_possible = cop_games * sc["cop_win"] + (n - cop_games) * sc["thief_win"]
     report = {
         "report_type": "internal_game",
         "group_name": cfg.get("group_name", ""),
@@ -33,6 +35,7 @@ def build_report(cfg: dict[str, Any], series: SeriesResult) -> dict[str, Any]:
         "llm_provider": cfg.get("llm", {}).get("provider", "heuristic"),
         "sub_games": [g.to_dict() for g in series.sub_games],
         "totals": series.totals,
+        "group_total": series.totals["cop"] + series.totals["thief"],
         "max_possible_score": max_possible,
         "technical_losses": sum(1 for g in series.sub_games if g.technical_loss),
     }

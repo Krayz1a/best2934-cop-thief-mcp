@@ -52,11 +52,13 @@ def main(argv=None):
           f"provider={cfg['llm']['provider']} mode={args.mode} ===")
     series = sdk.run_series(mode=args.mode, on_turn=recorder.on_turn)
 
-    print("\n--- Sub-game results ---")
+    print("\n--- Sub-game results (group scored as cop in first half, thief in second) ---")
     for g in series.sub_games:
         print(f"  game {g.index}: {g.winner:5s} by {g.reason:7s} "
-              f"in {g.moves_used:2d} moves  (cop {g.cop_score} / thief {g.thief_score})")
-    print(f"--- Totals: cop {series.totals['cop']} | thief {series.totals['thief']} ---")
+              f"in {g.moves_used:2d} moves  (cop {g.cop_score} / thief {g.thief_score}) "
+              f"[as {g.scored_role}: +{g.group_points()}]")
+    print(f"--- Totals: cop {series.totals['cop']} | thief {series.totals['thief']} "
+          f"| group {series.group_total} / 90 ---")
 
     report = sdk.build_report(series)
     print(f"\nReport      -> {sdk.save_report(report)}")

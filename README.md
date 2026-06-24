@@ -116,7 +116,9 @@ free-text messages — which **may be deceptive**. See §6.
   size. Movement is 8-directional (diagonals allowed) plus `STAY`.
 * **Sub-game:** up to `max_moves` (25) rounds; the **thief moves first**, then
   the cop. Capture is checked after every ply.
-* **Full series:** `num_games` (6) sub-games; scores accumulate.
+* **Full series:** `num_games` (6) sub-games. Per §4.4 the series is scored by
+  role — the group counts as the **cop** in the first half and the **thief** in
+  the second — so the group total is `cop-role points + thief-role points`.
 * **Cop win:** the cop lands on the thief's exact cell (capture).
 * **Thief win:** the thief survives all 25 moves uncaught.
 * **Barriers (§4.3):** instead of moving, the cop may place a barrier on the
@@ -129,7 +131,9 @@ free-text messages — which **may be deceptive**. See §6.
 | Cop wins (capture) | **20** | 5 |
 | Thief wins (evades) | 5 | **10** |
 
-Max for a group across a 6-game series = `90`; min = `30`.
+Max for a group across a 6-game series = `90` (3×20 as cop + 3×10 as thief);
+min = `30` (3×5 + 3×5). `totals.cop` sums only the cop-role games (≤60) and
+`totals.thief` only the thief-role games (≤30); `group_total = cop + thief ≤ 90`.
 
 ---
 
@@ -285,28 +289,35 @@ Account → Security → Third-party access, or just delete `token.json`.
 
 Report schema (`report_type: "internal_game"`) includes `group_name`,
 `students`, `github_repo`, `cop_mcp_url`, `thief_mcp_url`, `timezone`,
-per-`sub_games` results, `totals`, and `max_possible_score`.
+per-`sub_games` results (each with its `scored_role` and `group_points`),
+`totals`, `group_total`, and `max_possible_score` (90).
 
 ---
 
 ## 10. Results (reproducible, `seed=14`)
 
-A representative full run (heuristic agents, over the two MCP servers):
+A full run on the default config (`5×5`, `vision_radius=2`, heuristic agents).
+The group is scored as the **cop** in games 0–2 and as the **thief** in games
+3–5 (§4.4):
 
 ```
-game 0: thief by evaded  in 25 moves  (cop  5 / thief 10)
-game 1: cop   by capture in 13 moves  (cop 20 / thief  5)
-game 2: thief by evaded  in 25 moves  (cop  5 / thief 10)
-game 3: cop   by capture in 14 moves  (cop 20 / thief  5)
-game 4: cop   by capture in 11 moves  (cop 20 / thief  5)
-game 5: thief by evaded  in 25 moves  (cop  5 / thief 10)
-Totals: cop 75 | thief 45     (3 captures, 3 evasions)
+game 0: cop by capture in  6 moves  (cop 20 / thief 5)  [as cop:   +20]
+game 1: cop by capture in  4 moves  (cop 20 / thief 5)  [as cop:   +20]
+game 2: cop by capture in 10 moves  (cop 20 / thief 5)  [as cop:   +20]
+game 3: cop by capture in 10 moves  (cop 20 / thief 5)  [as thief:  +5]
+game 4: cop by capture in 16 moves  (cop 20 / thief 5)  [as thief:  +5]
+game 5: cop by capture in  5 moves  (cop 20 / thief 5)  [as thief:  +5]
+Totals: cop 60 | thief 15 | group 75 / 90
 ```
 
-A balanced 3–3 split that exercises **both** win conditions and the full
-scoring table. The outcome is reproducible because all RNGs are seeded from
-`config.seed` (Python salts string hashing per process, so agent seeds are
-derived from the config seed, never from `hash(role)`).
+On the default board the cop sweeps — the corrected §4.3 barriers plus
+`vision_radius=2` make a `5×5` effectively cop-win (see §"Can the cop always
+win?" and the sensitivity study). So the group earns the **full 60** in its
+cop-role games but only `3×5` in its thief-role games (its own strong cop
+catches its thief every time), for `75/90`. Larger boards or `vision_radius=1`
+yield mixed cop/thief outcomes. The result is reproducible because all RNGs are
+seeded from `config.seed` (Python salts string hashing per process, so agent
+seeds are derived from the config seed, never from `hash(role)`).
 
 ---
 

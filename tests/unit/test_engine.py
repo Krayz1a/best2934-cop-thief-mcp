@@ -22,13 +22,21 @@ def test_subgame_completes_and_scores(fast_cfg):
         assert (res.cop_score, res.thief_score) == (sc["cop_loss"], sc["thief_win"])
 
 
-def test_series_totals_match_sum(fast_cfg):
+def test_series_totals_role_split(fast_cfg):
+    """§4.4: first half scored as cop, second half as thief; group total ≤ 90."""
     cop = make_agent("cop", fast_cfg)
     thief = make_agent("thief", fast_cfg)
     series = run_series(fast_cfg, cop, thief)
-    assert len(series.sub_games) == fast_cfg["num_games"]
-    assert series.totals["cop"] == sum(g.cop_score for g in series.sub_games)
-    assert series.totals["thief"] == sum(g.thief_score for g in series.sub_games)
+    n = fast_cfg["num_games"]
+    cop_games = n // 2
+    assert len(series.sub_games) == n
+    assert [g.scored_role for g in series.sub_games] == \
+        ["cop"] * cop_games + ["thief"] * (n - cop_games)
+    assert series.totals["cop"] == sum(g.cop_score for g in series.sub_games[:cop_games])
+    assert series.totals["thief"] == sum(g.thief_score for g in series.sub_games[cop_games:])
+    sc = fast_cfg["scoring"]
+    max_possible = cop_games * sc["cop_win"] + (n - cop_games) * sc["thief_win"]
+    assert series.group_total <= max_possible
 
 
 def test_series_is_reproducible(fast_cfg):

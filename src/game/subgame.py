@@ -34,6 +34,11 @@ class SubGameResult:
     barriers: list[tuple[int, int]]
     transcript: list[dict[str, Any]] = field(default_factory=list)
     technical_loss: bool = False
+    scored_role: str = ""  # which role this game counts toward the group total (§4.4)
+
+    def group_points(self) -> int:
+        """Points the group earns from this game, given its assigned role (§4.4)."""
+        return self.cop_score if self.scored_role == "cop" else self.thief_score
 
     def to_dict(self) -> dict[str, Any]:
         return {
@@ -43,6 +48,8 @@ class SubGameResult:
             "final_thief": list(self.final_thief),
             "barriers": [list(b) for b in self.barriers],
             "technical_loss": self.technical_loss,
+            "scored_role": self.scored_role,
+            "group_points": self.group_points(),
         }
 
 
