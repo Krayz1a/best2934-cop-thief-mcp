@@ -1,10 +1,13 @@
-# --- secrets (never commit; see .env-example) ---
+# --- secrets / PII (never commit) ---
 .env
 *.key
 *.pem
 credentials.json
 client_secret*.json
 token.json
+# submission form holds student ID numbers (PII) — keep out of the public repo
+best2934-ex01.pdf
+*-ex01.pdf
 
 # --- python ---
 __pycache__/

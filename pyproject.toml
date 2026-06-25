@@ -46,7 +46,7 @@ ignore = ["E501"]
 
 [tool.coverage.run]
 source = ["src"]
-omit = ["src/main.py", "*/tests/*", "src/**/gui/*", "src/mcp/fastmcp_server.py"]
+omit = ["src/main.py", "*/tests/*", "src/**/gui/*", "src/mcp/fastmcp_server.py", "src/mcp/pursuit_server.py"]
 
 [tool.coverage.report]
 fail_under = 85

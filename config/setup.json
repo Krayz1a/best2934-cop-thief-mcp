@@ -1,10 +1,10 @@
 {
   "version": "1.00",
-  "group_name": "Team-Alpha",
-  "students": [],
+  "group_name": "best2934",
+  "students": ["Tomer Levy", "Eyal Koloshi", "Alon Issman"],
   "report_recipient": "eyalkol3@gmail.com",
   "timezone": "Asia/Jerusalem",
-  "github_repo": "https://github.com/team-alpha/marl-cop-thief",
+  "github_repo": "https://github.com/Krayz1a/best2934-cop-thief-mcp",
   "grid_size": [
     5,
     5
