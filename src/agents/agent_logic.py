@@ -27,7 +27,14 @@ def make_agent(role: str, cfg: dict[str, Any], rng: random.Random | None = None)
 
     A cop with ``cop_policy == "optimal"`` uses the provably-optimal cornering
     solver; otherwise the LLM or heuristic policy is chosen per ``cfg['llm']``.
+
+    When ``cfg['play_to_lose']`` is set (only the §12 ``--play-to-lose`` server
+    sets it), both roles use the concede policy so the hosting group genuinely
+    loses the cooperatively-planned decisive series; the §9.1 game never sets it.
     """
+    if cfg.get("play_to_lose"):
+        from .concede import ConcedeAgent
+        return ConcedeAgent(role, cfg, rng)
     if role == "cop" and cfg.get("cop_policy") == "optimal":
         from .optimal_cop import OptimalCopAgent
         return OptimalCopAgent(cfg, rng)

@@ -5,6 +5,8 @@
   "report_recipient": "eyalkol3@gmail.com",
   "timezone": "Asia/Jerusalem",
   "github_repo": "https://github.com/Krayz1a/best2934-cop-thief-mcp",
+  "cop_mcp_url": "https://monogram-radio-blooper.ngrok-free.dev/mcp",
+  "thief_mcp_url": "https://monogram-radio-blooper.ngrok-free.dev/mcp",
   "grid_size": [
     5,
     5

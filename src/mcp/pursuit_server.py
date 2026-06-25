@@ -73,18 +73,39 @@ def result(sub_game_id: str) -> dict[str, Any]:
     return _game(sub_game_id).result()
 
 
+@mcp.tool
+def group_meta() -> dict[str, Any]:
+    """Return this group's §9.2 metadata so peers fetch it over MCP.
+
+    Lets the other group's orchestrator pull our identity/URLs live instead of
+    hard-coding the peer in config (which goes stale on a rename). All values
+    come from ``config/setup.json`` — names only, never student IDs (PII).
+    """
+    return {
+        "name": _CFG.get("group_name", ""),
+        "github_repo": _CFG.get("github_repo", ""),
+        "cop_url": _CFG.get("cop_mcp_url", ""),
+        "thief_url": _CFG.get("thief_mcp_url", ""),
+        "students": list(_CFG.get("students", [])),
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--role", choices=["cop", "thief"], default="cop")
     ap.add_argument("--host", default="127.0.0.1")
     ap.add_argument("--port", type=int, default=9101)
     ap.add_argument("--config", default=None)
+    ap.add_argument("--play-to-lose", action="store_true",
+                    help="§12 cooperatively-planned concede: genuinely lose the decisive series")
     args = ap.parse_args()
     global _CFG
     _CFG = load_config(args.config)
     pursuit = _CFG.get("pursuit", {})
     _CFG["cop_policy"] = pursuit.get("cop_policy", "optimal")  # host our strongest cop
     _CFG["relax_verify"] = pursuit.get("relax_verify", True)   # §12 interop: trust move relay
+    # §12 only: concede every ply (real legal moves) so totals come out decisive.
+    _CFG["play_to_lose"] = args.play_to_lose or pursuit.get("play_to_lose", False)
     mcp.run(transport="http", host=args.host, port=args.port)
 
 

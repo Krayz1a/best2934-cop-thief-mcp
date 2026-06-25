@@ -50,6 +50,17 @@ def test_non_tie_awards_10_and_7():
     assert rep["bonus_claim"]["best2934"] == 7
 
 
+def test_agreed_decisive_split_overrides_tie():
+    # §12.2 coordination game: board ties 75/75 but the groups pre-agree a
+    # decisive split (gal-roy1 wins 10, best2934 takes the 7 loss > 5 tie).
+    meta = {**META, "bonus_claim": {"best2934": 7, "gal-roy1": 10}}
+    rep = build_bonus_report(_sub_games([4, 3, 1, 10, 1, 10]), meta)
+    assert rep["totals_by_group"] == {"gal-roy1": 75, "best2934": 75}  # real, unchanged
+    assert rep["bonus_claim"] == {"best2934": 7, "gal-roy1": 10}        # agreed split used
+    assert rep["mutual_agreement"] is True
+    assert json.loads(canonical_bytes(rep))["bonus_claim"] == {"best2934": 7, "gal-roy1": 10}
+
+
 def test_canonical_bytes_is_sorted_and_stable():
     rep = build_bonus_report(_sub_games([4, 3, 1, 10, 1, 10]), META)
     b = canonical_bytes(rep)
