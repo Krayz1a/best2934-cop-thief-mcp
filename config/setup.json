@@ -59,5 +59,9 @@
   },
   "seed": 14,
   "cop_policy": "heuristic",
-  "full_observability": false
+  "full_observability": false,
+  "pursuit": {
+    "cop_policy": "optimal",
+    "relax_verify": true
+  }
 }

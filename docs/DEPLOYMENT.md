@@ -55,6 +55,34 @@ ngrok http 8801   # repeat for 8802; put the https URLs in config
 - **No secrets in the image**: `MCP_AUTH_TOKEN` and any keys are injected as env
   vars at deploy time; `.env`, `credentials.json`, `token.json` are git-ignored.
 
+## §12 inter-group bonus — the 4-URL pursuit server
+For a cross-group match each group hosts its **own** server speaking the agreed
+`mcp-pursuit/1.0` tool surface (`start_subgame`, `observe`, `play_turn`,
+`deliver_message`, `verify_position`, `result`). That server is
+`src/mcp/pursuit_server.py`, backed by the stateful engine in
+`src/mcp/pursuit_state.py`; its policy/interop knobs live under `"pursuit"` in
+`config/setup.json` (`cop_policy`, `relax_verify`) — nothing is hard-coded.
+
+```bash
+uv run python -m src.mcp.pursuit_server --role cop   --port 9101   # role is per
+uv run python -m src.mcp.pursuit_server --role thief --port 9102   # start_subgame
+```
+
+Expose **one** ngrok agent (free tier = one domain) with a bearer traffic policy
+so the tunnel is gated, then share the URL + bearer with the peer group:
+```yaml
+# ngrok traffic policy (deny unless the Bearer matches)
+on_http_request:
+  - expressions: ["!('authorization' in req.headers) || req.headers['authorization'][0] != 'Bearer <SECRET>'"]
+    actions: [{type: deny, config: {status_code: 401}}]
+```
+Our server is **role-agnostic** (the role comes from `start_subgame`), so a single
+endpoint serves both cop and thief sub-games. Peer groups hash board state
+differently, so `verify_position` runs in `relax_verify` mode (trust the
+`row R column C` move relay); the §9.2 report is built by
+`src/reporting/bonus_report.py` and serialised with `canonical_bytes` so both
+groups emit byte-identical JSON for the §12.2 mutual-agreement check.
+
 ## What still needs your action
 Actual cloud deployment requires **your** hosting account (Prefect Cloud / Fly /
 etc.) and a domain — those credentials aren't in this repo. The image, compose

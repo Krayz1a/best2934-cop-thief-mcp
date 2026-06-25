@@ -1,8 +1,8 @@
 """Build the structured JSON game report (assignment §9.1).
 
 The report body is pure JSON — no prose — so the grading system can ingest it
-automatically (§9). This module produces the *internal game* report; the
-inter-group bonus report (§9.2) is intentionally out of scope for now.
+automatically (§9). This module produces the *internal game* report (§9.1); the
+inter-group bonus report (§9.2) is built by :mod:`src.reporting.bonus_report`.
 """
 from __future__ import annotations
 

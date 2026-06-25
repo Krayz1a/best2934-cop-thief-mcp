@@ -8,6 +8,10 @@ token.json
 # submission form holds student ID numbers (PII) — keep out of the public repo
 best2934-ex01.pdf
 *-ex01.pdf
+# instructor's copyrighted course materials — keep out of the public repo
+ex06-Dual AI agent race via MCP servers.pdf
+software_submission_guidelines-V3.pdf
+uoh-rl07-ex01.docx
 
 # --- python ---
 __pycache__/

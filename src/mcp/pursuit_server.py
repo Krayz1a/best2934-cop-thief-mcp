@@ -82,8 +82,9 @@ def main() -> None:
     args = ap.parse_args()
     global _CFG
     _CFG = load_config(args.config)
-    _CFG["cop_policy"] = "optimal"  # host our strongest cop for the bonus
-    _CFG["relax_verify"] = True     # §12 interop: trust the move relay (agreed)
+    pursuit = _CFG.get("pursuit", {})
+    _CFG["cop_policy"] = pursuit.get("cop_policy", "optimal")  # host our strongest cop
+    _CFG["relax_verify"] = pursuit.get("relax_verify", True)   # §12 interop: trust move relay
     mcp.run(transport="http", host=args.host, port=args.port)
 
 
