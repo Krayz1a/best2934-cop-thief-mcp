@@ -103,7 +103,13 @@ class PursuitGame:
             return {"ack": False, "detail": "ignored own message"}
         self.last_opp_msg = text
         self.history.append({"actor": sender_role, "message": text})
-        if "barrier" in (text or "").lower() or "wall" in (text or "").lower():
+        # Only the cop may place barriers (§4.3); a thief that merely *narrates*
+        # "wall"/"barrier" in flavour text (e.g. "I dart past the warehouse wall")
+        # is still making an ordinary move, so gate the keyword heuristic on the
+        # sender being the cop — otherwise a thief's prose wrongly walls its cell.
+        if self.opp == "cop" and (
+            "barrier" in (text or "").lower() or "wall" in (text or "").lower()
+        ):
             self.state.barriers.add(self._pos(self.opp))  # cop walled its own cell
             self._advance_after(self.opp)
             return {"ack": True, "detail": "barrier"}
